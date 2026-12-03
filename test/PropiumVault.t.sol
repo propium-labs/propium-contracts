@@ -260,4 +260,20 @@ contract PropiumVaultTest is Test {
         (uint256 q,,,) = vault.quote(true, amt);
         assertLe(q, amt * 30 / 1e12);
     }
+
+    function test_netDeltaCapAndHedgeFreesRoom() public {
+        PropiumVault.Params memory p = _params();
+        p.maxNetDelta = 2_000e18;
+        vault.setParams(p);
+        vm.expectRevert();
+        _swap(true, 2_001e18, "");
+
+        // A confirmed hedge offsets inventory, so the vault can hold more than the net-delta cap.
+        _swap(true, 1_200e18, "");
+        vm.prank(keeper);
+        vault.reportHedgeFill(1, -1_200e18, 29.9e18);
+        _swap(true, 1_500e18, "");
+        assertEq(vault.inventory(), 2_700e18);
+        assertEq(vault.netDelta(), 1_500e18);
+    }
 }
