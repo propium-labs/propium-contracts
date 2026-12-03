@@ -2,6 +2,13 @@
 
 Versions follow semver. A tag `vX.Y.Z` publishes a GitHub release with the notes below and the vault ABI.
 
+## v0.2.0
+
+- ABI committed at `abi/PropiumVault.json` (`make abi`) and attached to every release.
+- New tests: net delta cap and hedge offset, signer rotation, hedge fill needs the open nonce, owner-only setters, fuzz that buys never beat the mid (22 tests).
+- CI runs `forge build` and `forge test` on every push and pull request.
+- MIT license file and security policy.
+
 ## v0.1.0
 
 - `PropiumVault`: ERC-4626 vault (USDC) and Uniswap v4 hook for the USDC/WHYPE pool in one contract.
