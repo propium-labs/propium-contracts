@@ -12,6 +12,13 @@ jobs:
           submodules: recursive
       - uses: foundry-rs/foundry-toolchain@v1
       - run: forge --version
-      - run: forge build --sizes
+      - run: forge build
+      # EIP-170: the deployed artifact (default profile) must stay under 24,576 bytes.
+      # PropiumVault.v4core.json is an extra build from the PoolManager compiler profile and is never deployed.
+      - name: Vault size under EIP-170
+        run: |
+          n=$(( ($(jq -r .deployedBytecode.object out/PropiumVault.sol/PropiumVault.json | wc -c) - 3) / 2 ))
+          echo "PropiumVault runtime: $n bytes"
+          test "$n" -le 24576
       # test_liveFeed skips itself when FEED_HOOKDATA is unset
       - run: forge test -vv
