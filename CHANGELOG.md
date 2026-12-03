@@ -2,9 +2,14 @@
 
 Versions follow semver. A tag `vX.Y.Z` publishes a GitHub release with the notes below and the vault ABI.
 
+## v0.2.2
+
+- Correction to v0.2.1: the deployed `PropiumVault` (default compiler profile) was already 18,192 bytes, under the EIP-170 limit. The 24,800-byte artifact that failed CI is `PropiumVault.v4core.json`, an extra build from the PoolManager compiler profile that is never deployed. Optimizer runs are back to 200.
+- CI now checks the deployed artifact's size directly instead of `forge build --sizes`.
+
 ## v0.2.1
 
-- Fix: `PropiumVault` runtime bytecode was 24,800 bytes, over the EIP-170 limit of 24,576, so a mainnet deploy would fail. Optimizer runs 200 → 50 brings it to 18,172 bytes. Behaviour unchanged, all 22 tests pass. Caught by the new `forge build --sizes` CI step.
+- Lowered optimizer runs to 50 after `forge build --sizes` failed in CI. This was based on a misread of the size table; see v0.2.2.
 
 ## v0.2.0
 
