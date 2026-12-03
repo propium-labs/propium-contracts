@@ -6,7 +6,7 @@ solc_version = "0.8.26"
 evm_version = "cancun"
 via_ir = true
 optimizer = true
-optimizer_runs = 50 # keeps PropiumVault under the EIP-170 limit (24,576 bytes); 200 runs gave 24,800
+optimizer_runs = 200
 bytecode_hash = "none"
 additional_compiler_profiles = [{ name = "v4core", via_ir = true, optimizer_runs = 44444444 }]
 compilation_restrictions = [{ paths = "lib/v4-core/src/PoolManager.sol", optimizer_runs = 44444444 }]
