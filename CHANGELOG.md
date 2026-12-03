@@ -2,6 +2,10 @@
 
 Versions follow semver. A tag `vX.Y.Z` publishes a GitHub release with the notes below and the vault ABI.
 
+## v0.2.1
+
+- Fix: `PropiumVault` runtime bytecode was 24,800 bytes, over the EIP-170 limit of 24,576, so a mainnet deploy would fail. Optimizer runs 200 → 50 brings it to 18,172 bytes. Behaviour unchanged, all 22 tests pass. Caught by the new `forge build --sizes` CI step.
+
 ## v0.2.0
 
 - ABI committed at `abi/PropiumVault.json` (`make abi`) and attached to every release.
