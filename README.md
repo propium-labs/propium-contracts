@@ -1,0 +1,62 @@
+# propium-contracts
+
+PropAMM vault for Elysium (chain 99901). One contract, `PropiumVault`, is both:
+
+- an **ERC-4626 vault** (asset USDC; HYPE deposits via `depositHype`, valued at the fresh mid), and
+- the **Uniswap v4 hook** that owns all liquidity of the USDC/WHYPE pool. Outside LPs are blocked.
+
+Each swap is priced at the signed HyperCore mid, moved against the trader by
+hedge slippage for that size + inventory skew + fee:
+
+```
+out = mid × (1 ∓ (slippage(size) + feeBps + skew))
+```
+
+## Status
+
+| Part | Status |
+|---|---|
+| Vault + hook, caps, events | Written and tested (`forge test`, 17 tests incl. fuzz and a live-feed interop check) |
+| Deploy script | Run end to end on an Elysium mainnet fork against the real PoolManager |
+| Mainnet deployment | In progress (needs the owner's wallet, USDC/WHYPE addresses and parameters) |
+| Signed price feed (v1) | Live: `https://dapp.propium.app/api/feed`, signer `0x8c11043AEec8b33855aD6cd4e789C5de9F8B5c93` |
+| Hedging through ElysiumCoreWriter | In progress: the contract emits `HedgeIntent` and accepts `reportHedgeFill` from the keeper; execution waits for Elysium's ArbOS upgrade |
+| HyperCore read precompile | In progress, same upgrade |
+| Audit | In progress. Unaudited: do not deposit what you cannot afford to lose |
+
+## Limits enforced in the contract
+
+- `maxInventory`, `maxNetDelta`: swaps that would pass them revert.
+- `maxAge` (≤ 60 s): quoting, share-priced deposits and USDC withdrawals stop when the price is stale.
+- Hard caps on owner parameters: fee ≤ 100 bps, skew ≤ 200 bps, hedge price limit ≤ 300 bps.
+- `redeemProRata` returns a slice of both tokens and works while paused or stale.
+- Exact-output swaps are rejected (v1 prices exact input only).
+
+## Signed price feed
+
+`PriceUpdate(uint64 coreHeight, uint64 timestamp, uint128 mid, uint64[4] sizeUsd, uint32[4] slipBps)`,
+EIP-712 domain `Propium` / `1` / chain 99901 / the vault address. `mid` is USD per HYPE with 18 decimals,
+`slipBps` are hundredths of a bp at each size. Post it with `pushPrice`, or pass
+`abi.encode(update, signature)` as swap `hookData` (the feed returns it ready-made as `hookData`).
+In v1 `coreHeight` carries HyperCore's book time in ms.
+
+## Events
+
+`Quote`, `InventoryUpdated`, `HedgeIntent`, `HedgeFilled`, `PriceUpdated`, `Paused`, `ParamsSet`, `SignerSet`, `KeeperSet`.
+
+## Use
+
+```sh
+forge test
+# live feed interop (address is the test hook address):
+FEED_HOOKDATA=$(curl -s "https://dapp.propium.app/api/feed?vault=0x6ad546949f852fa1ea65c92c52dce5cf543ca888" | jq -r .hookData) forge test --mt test_liveFeed
+make plan    # simulate on Elysium
+make deploy  # broadcast + Sourcify verify
+```
+
+Deploy config lives outside the repo in `~/.config/propium/contracts.env`: `POOL_MANAGER`
+(Elysium Uniswap v4 PoolManager `0xe2e105d3f7209a9da11f83ccf3e7398a753823f1`), `USDC`, `WHYPE`, `OWNER`,
+`FEED_SIGNER`, `KEEPER`, `FEE_BPS`, `SKEW_BPS`, `MAX_AGE`, `MAX_INVENTORY`, `MAX_NET_DELTA`,
+`HEDGE_THRESHOLD`, `HEDGE_LIMIT_BPS`.
+
+License: MIT.
