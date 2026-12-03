@@ -16,7 +16,7 @@ out = mid × (1 ∓ (slippage(size) + feeBps + skew))
 
 | Part | Status |
 |---|---|
-| Vault + hook, caps, events | Written and tested (`forge test`, 17 tests incl. fuzz and a live-feed interop check) |
+| Vault + hook, caps, events | Written and tested (`forge test`, 22 tests incl. fuzz and a live-feed interop check) |
 | Deploy script | Run end to end on an Elysium mainnet fork against the real PoolManager |
 | Mainnet deployment | In progress (needs the owner's wallet, USDC/WHYPE addresses and parameters) |
 | Signed price feed (v1) | Live: `https://dapp.propium.app/api/feed`, signer `0x8c11043AEec8b33855aD6cd4e789C5de9F8B5c93` |
@@ -58,5 +58,15 @@ Deploy config lives outside the repo in `~/.config/propium/contracts.env`: `POOL
 (Elysium Uniswap v4 PoolManager `0xe2e105d3f7209a9da11f83ccf3e7398a753823f1`), `USDC`, `WHYPE`, `OWNER`,
 `FEED_SIGNER`, `KEEPER`, `FEE_BPS`, `SKEW_BPS`, `MAX_AGE`, `MAX_INVENTORY`, `MAX_NET_DELTA`,
 `HEDGE_THRESHOLD`, `HEDGE_LIMIT_BPS`.
+
+## ABI
+
+`abi/PropiumVault.json` is the vault ABI (`make abi` refreshes it). Every GitHub release also attaches it.
+
+## Releases
+
+Tags `vX.Y.Z` publish a GitHub release with the matching `CHANGELOG.md` section. See [CHANGELOG.md](CHANGELOG.md).
+
+Security reports: see [SECURITY.md](SECURITY.md).
 
 License: MIT.
