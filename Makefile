@@ -13,3 +13,9 @@ deploy:
 	set -a; . $(ENV); set +a; forge script script/Deploy.s.sol --rpc-url $(RPC) --account propium-deployer --broadcast --verify --verifier sourcify
 
 .PHONY: test plan deploy
+
+# ABI for front ends and the SDK: abi/PropiumVault.json (committed, refreshed on every contract change)
+abi:
+	forge build && mkdir -p abi && jq '.abi' out/PropiumVault.sol/PropiumVault.json > abi/PropiumVault.json
+
+.PHONY: abi
