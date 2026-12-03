@@ -313,4 +313,11 @@ contract PropiumVaultTest is Test {
         assertEq(vault.keeper(), keeper);
         assertFalse(vault.paused());
     }
+
+    function testFuzz_buyNeverPaysBelowMid(uint256 amt) public {
+        amt = bound(amt, 1e6, 100_000e6);
+        (uint256 q,,,) = vault.quote(false, amt);
+        // USDC (6 dec) in, HYPE (18 dec) out: never more HYPE than amt / mid
+        assertLe(q, amt * 1e12 / 30);
+    }
 }
