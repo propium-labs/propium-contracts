@@ -276,4 +276,16 @@ contract PropiumVaultTest is Test {
         assertEq(vault.inventory(), 2_700e18);
         assertEq(vault.netDelta(), 1_500e18);
     }
+
+    function test_rotatedSignerInvalidatesOldKey() public {
+        uint256 next = 0xB0B;
+        vault.setSigner(vm.addr(next));
+        PropiumVault.PriceUpdate memory u = _update(30e18, 5);
+        bytes memory oldSig = _sign(u);
+        vm.expectRevert(PropiumVault.BadSignature.selector);
+        vault.pushPrice(u, oldSig);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(next, vault.hashPrice(u));
+        vault.pushPrice(u, abi.encodePacked(r, s, v));
+        assertEq(vault.price().coreHeight, 5);
+    }
 }
