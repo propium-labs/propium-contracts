@@ -1,0 +1,28 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test
+      - name: Release notes from CHANGELOG.md
+        run: |
+          v="${GITHUB_REF_NAME}"
+          awk -v h="## ${v}" '$0==h{f=1;next} /^## v/{f=0} f' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "no CHANGELOG entry for ${v}"; exit 1; }
+      - name: Bundle ABI
+        run: |
+          mkdir -p dist
+          if [ -d abi ]; then cp abi/*.json dist/; fi
+          jq '.abi' out/PropiumVault.sol/PropiumVault.json > dist/PropiumVault.abi.json
+      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
