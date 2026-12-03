@@ -288,4 +288,15 @@ contract PropiumVaultTest is Test {
         vault.pushPrice(u, abi.encodePacked(r, s, v));
         assertEq(vault.price().coreHeight, 5);
     }
+
+    function test_reportFillNeedsOpenIntent() public {
+        vm.prank(keeper);
+        vm.expectRevert(PropiumVault.NoHedgeOpen.selector);
+        vault.reportHedgeFill(1, -1e18, 30e18);
+
+        _swap(true, 1_200e18, "");
+        vm.prank(keeper);
+        vm.expectRevert(PropiumVault.NoHedgeOpen.selector);
+        vault.reportHedgeFill(2, -1_200e18, 30e18); // wrong nonce
+    }
 }
