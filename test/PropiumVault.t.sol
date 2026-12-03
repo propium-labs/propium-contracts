@@ -299,4 +299,18 @@ contract PropiumVaultTest is Test {
         vm.expectRevert(PropiumVault.NoHedgeOpen.selector);
         vault.reportHedgeFill(2, -1_200e18, 30e18); // wrong nonce
     }
+
+    function test_adminSettersOwnerOnly() public {
+        vm.startPrank(user);
+        vm.expectRevert();
+        vault.setSigner(user);
+        vm.expectRevert();
+        vault.setKeeper(user);
+        vm.expectRevert();
+        vault.setPaused(true);
+        vm.stopPrank();
+        assertEq(vault.signer(), vm.addr(signerPk));
+        assertEq(vault.keeper(), keeper);
+        assertFalse(vault.paused());
+    }
 }
