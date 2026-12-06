@@ -17,10 +17,10 @@ out = mid × (1 ∓ (slippage(size) + feeBps + skew))
 | Part | Status |
 |---|---|
 | Vault + hook, caps, events | Written and tested (`forge test`, 22 tests incl. fuzz and a live-feed interop check) |
-| Deploy script | Run end to end on an Elysium mainnet fork against the real PoolManager |
-| Mainnet deployment | In progress (needs the owner's wallet, USDC/WHYPE addresses and parameters) |
+| Deploy script | Run end to end on an Elysium mainnet fork with the real PoolManager, USDC and WHYPE: deploy, USDC deposit, WHYPE sell, `HedgeIntent`, keeper fill report |
+| Mainnet deployment | In progress (needs the owner's wallet and parameters) |
 | Signed price feed (v1) | Live: `https://dapp.propium.app/api/feed`, signer `0x8c11043AEec8b33855aD6cd4e789C5de9F8B5c93` |
-| Hedging through ElysiumCoreWriter | In progress: the contract emits `HedgeIntent` and accepts `reportHedgeFill` from the keeper; execution waits for Elysium's ArbOS upgrade |
+| Hedging | In progress: the contract emits `HedgeIntent` and accepts `reportHedgeFill` from the keeper. The keeper (`propium-feed keeper`) is written and tested on the same fork; it goes live with the deployment |
 | HyperCore read precompile | In progress, same upgrade |
 | Audit | In progress. Unaudited: do not deposit what you cannot afford to lose |
 
@@ -55,9 +55,12 @@ make deploy  # broadcast + Sourcify verify
 ```
 
 Deploy config lives outside the repo in `~/.config/propium/contracts.env`: `POOL_MANAGER`
-(Elysium Uniswap v4 PoolManager `0xe2e105d3f7209a9da11f83ccf3e7398a753823f1`), `USDC`, `WHYPE`, `OWNER`,
+(Elysium Uniswap v4 PoolManager `0xe2e105d3f7209a9da11f83ccf3e7398a753823f1`), `USDC`
+(`0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65`), `WHYPE` (`0xbA876237B0F021A6c6D852d6c26E107997cC5E81`), `OWNER`,
 `FEED_SIGNER`, `KEEPER`, `FEE_BPS`, `SKEW_BPS`, `MAX_AGE`, `MAX_INVENTORY`, `MAX_NET_DELTA`,
-`HEDGE_THRESHOLD`, `HEDGE_LIMIT_BPS`.
+`HEDGE_THRESHOLD`, `HEDGE_LIMIT_BPS`. USDC and WHYPE are the canonical tokens from Elysium's
+[contract addresses](https://elysium.kinetiq.xyz/docs/contract-addresses) page; look-alike WHYPE tokens exist.
+Deployer: `make wallet`, then `cast wallet import propium-deployer --interactive`.
 
 ## ABI
 
