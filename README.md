@@ -19,8 +19,8 @@ out = mid × (1 ∓ (slippage(size) + feeBps + skew))
 | Vault + hook, caps, events | Written and tested (`forge test`, 26 tests incl. fuzz and a live-feed interop check) |
 | `PropiumRouter` | Written and tested: exact-input swaps against the vault pool with `minOut`, a deadline and the signed price in `hookData`. Deployed by the same script |
 | Deploy script | Run end to end on an Elysium mainnet fork with the real PoolManager, USDC and WHYPE: deploy, USDC deposit, WHYPE sell, `HedgeIntent`, keeper fill report |
-| Mainnet deployment | In progress. Launch parameters chosen: fee 10 bp, skew 20 bp, max age 60 s, max inventory and max net delta 100 HYPE, skew-only (no keeper) |
-| App flow | dapp.propium.app/vault deposit, swap and withdraw run end to end on an Elysium mainnet fork against this vault and router |
+| Mainnet deployment | **Live** (2026-12-07, block 19371859): `PropiumVault` `0x21A1D8904b760c49812C6fB6bf7a8d3941f66888`, `PropiumRouter` `0x991FCdC6c27342F7946cE3a769dD87b132F99AF9`, both exact match on Sourcify. Parameters: fee 10 bp, skew 20 bp, max age 60 s, max inventory and max net delta 100 HYPE, skew-only (no keeper). Unaudited |
+| App flow | dapp.propium.app/vault: deposit, swap and withdraw against the live vault (run end to end on an Elysium mainnet fork first) |
 | Signed price feed (v1) | Live: `https://dapp.propium.app/api/feed`, signer `0x8c11043AEec8b33855aD6cd4e789C5de9F8B5c93` |
 | Hedging | In progress: the contract emits `HedgeIntent` and accepts `reportHedgeFill` from the keeper. The keeper (`propium-feed keeper`) is written and tested on the same fork; it goes live with the deployment |
 | HyperCore read precompile | In progress, same upgrade |
