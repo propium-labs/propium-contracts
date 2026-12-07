@@ -10,6 +10,7 @@ import {PoolKey} from "v4-core/types/PoolKey.sol";
 import {Currency} from "v4-core/types/Currency.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {PropiumVault} from "../src/PropiumVault.sol";
+import {PropiumRouter} from "../src/PropiumRouter.sol";
 
 /// Env: POOL_MANAGER, USDC, WHYPE, OWNER, FEED_SIGNER, KEEPER (optional), and the Params fields.
 /// `make plan` simulates, `make deploy` broadcasts.
@@ -59,8 +60,10 @@ contract Deploy is Script {
         if (keeper != address(0)) PropiumVault(hook).setKeeper(keeper);
         address owner = vm.envAddress("OWNER");
         if (owner != deployer) PropiumVault(hook).transferOwnership(owner); // owner must acceptOwnership()
+        PropiumRouter router = new PropiumRouter(PropiumVault(hook));
         vm.stopBroadcast();
 
         console2.log("PropiumVault", hook);
+        console2.log("PropiumRouter", address(router));
     }
 }

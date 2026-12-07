@@ -15,6 +15,7 @@ import {PoolModifyLiquidityTest} from "v4-core/test/PoolModifyLiquidityTest.sol"
 import {MockERC20} from "solmate/src/test/utils/mocks/MockERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {PropiumVault} from "../src/PropiumVault.sol";
+import {PropiumRouter} from "../src/PropiumRouter.sol";
 
 contract PropiumVaultTest is Test {
     PoolManager pm;
@@ -319,5 +320,58 @@ contract PropiumVaultTest is Test {
         (uint256 q,,,) = vault.quote(false, amt);
         // USDC (6 dec) in, HYPE (18 dec) out: never more HYPE than amt / mid
         assertLe(q, amt * 1e12 / 30);
+    }
+
+    // ---------------------------------------------------------------- router
+
+    function _router() internal returns (PropiumRouter r) {
+        r = new PropiumRouter(vault);
+        vm.startPrank(user);
+        usdc.approve(address(r), type(uint256).max);
+        hype.approve(address(r), type(uint256).max);
+        vm.stopPrank();
+    }
+
+    function test_routerSwapsBothWaysAtQuote() public {
+        PropiumRouter r = _router();
+        (uint256 q,,,) = vault.quote(true, 10e18);
+        uint256 u0 = usdc.balanceOf(user);
+        vm.prank(user);
+        assertEq(r.swap(true, 10e18, q, block.timestamp, ""), q);
+        assertEq(usdc.balanceOf(user) - u0, q);
+
+        (q,,,) = vault.quote(false, 3_000e6);
+        uint256 h0 = hype.balanceOf(user);
+        vm.prank(user);
+        r.swap(false, 3_000e6, q, block.timestamp, "");
+        assertEq(hype.balanceOf(user) - h0, q);
+        assertEq(usdc.balanceOf(address(r)) + hype.balanceOf(address(r)), 0);
+    }
+
+    function test_routerMinOutAndDeadline() public {
+        PropiumRouter r = _router();
+        (uint256 q,,,) = vault.quote(true, 1e18);
+        vm.prank(user);
+        vm.expectRevert(abi.encodeWithSelector(PropiumRouter.TooLittleReceived.selector, q));
+        r.swap(true, 1e18, q + 1, block.timestamp, "");
+        vm.prank(user);
+        vm.expectRevert(PropiumRouter.Expired.selector);
+        r.swap(true, 1e18, 0, block.timestamp - 1, "");
+    }
+
+    function test_routerCarriesSignedPrice() public {
+        PropiumRouter r = _router();
+        vm.warp(block.timestamp + 6);
+        PropiumVault.PriceUpdate memory u = _update(31e18, 3);
+        bytes memory data = abi.encode(u, _sign(u)); // _sign makes an external call, so build it before the prank
+        vm.prank(user);
+        r.swap(true, 1e18, 1, block.timestamp, data);
+        assertEq(vault.price().mid, 31e18);
+    }
+
+    function test_routerCallbackOnlyFromPoolManager() public {
+        PropiumRouter r = _router();
+        vm.expectRevert(PropiumRouter.NotPoolManager.selector);
+        r.unlockCallback(abi.encode(user, true, 1e18, bytes("")));
     }
 }
