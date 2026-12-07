@@ -2,6 +2,14 @@
 
 Versions follow semver. A tag `vX.Y.Z` publishes a GitHub release with the notes below and the vault ABI.
 
+## v0.3.0
+
+- `PropiumRouter`: exact-input swaps against the vault's single pool. Pulls the input from the caller, settles with the PoolManager and pays the output in one call. Checks `minOut` and a deadline, and passes the signed price through as `hookData`. Only the PoolManager can call its unlock callback.
+- The deploy script deploys the router after the vault. ABI at `abi/PropiumRouter.json`, attached to the release.
+- Four router tests: both directions at the contract's quote, `minOut` and deadline, signed price in `hookData`, callback access (26 tests).
+- `make plan` / `make deploy` use the `propium-deployer` keystore with a password file; `make address` and `make balance` show the deployer.
+- README records the canonical Elysium USDC and WHYPE and the launch parameters: fee 10 bp, skew 20 bp, max age 60 s, max inventory and max net delta 100 HYPE, skew-only.
+
 ## v0.2.2
 
 - Correction to v0.2.1: the deployed `PropiumVault` (default compiler profile) was already 18,192 bytes, under the EIP-170 limit. The 24,800-byte artifact that failed CI is `PropiumVault.v4core.json`, an extra build from the PoolManager compiler profile that is never deployed. Optimizer runs are back to 200.
