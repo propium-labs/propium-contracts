@@ -33,3 +33,11 @@ abi:
 	forge build && mkdir -p abi && jq '.abi' out/PropiumVault.sol/PropiumVault.json > abi/PropiumVault.json && jq '.abi' out/PropiumRouter.sol/PropiumRouter.json > abi/PropiumRouter.json
 
 .PHONY: abi
+
+# Tests against the deployed vault and router on a local Elysium mainnet fork, priced by the live signed feed.
+# Nothing is broadcast. Set ELYSIUM_RPC_URL for your own RPC (default: the public Elysium RPC). Extra flags: ARGS=-vv
+VAULT = 0x21A1D8904b760c49812C6fB6bf7a8d3941f66888
+fork-test:
+	@FEED_HOOKDATA=$$(curl -fsS "https://dapp.propium.app/api/feed?vault=$(VAULT)" | jq -r .hookData) forge test --match-path test/fork/LiveVault.t.sol $(ARGS)
+
+.PHONY: fork-test
