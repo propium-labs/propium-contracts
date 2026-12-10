@@ -35,6 +35,10 @@ out = mid × (1 ∓ (slippage(size) + feeBps + skew))
 - `redeemProRata` returns a slice of both tokens and works while paused or stale.
 - Exact-output swaps are rejected (v1 prices exact input only).
 
+## Known issues
+
+- `navPerShare()` returns 10^12 instead of 10^6 (1.000000 USDC) while the vault has no shares. It is a display function only: deposits and withdrawals use ERC-4626 `convertToShares` / `convertToAssets`, which are correct. Read the share price with `convertToAssets(1e12)`. The live contract cannot change; the fix ships with the next deployment.
+
 ## Signed price feed
 
 `PriceUpdate(uint64 coreHeight, uint64 timestamp, uint128 mid, uint64[4] sizeUsd, uint32[4] slipBps)`,
