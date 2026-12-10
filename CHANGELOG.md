@@ -2,6 +2,12 @@
 
 Versions follow semver. A tag `vX.Y.Z` publishes a GitHub release with the notes below and the vault ABI.
 
+## v0.4.0
+
+- Mainnet fork tests (`test/fork/LiveVault.t.sol`, `make fork-test`): 8 tests run the deployed `PropiumVault` and `PropiumRouter` on a local fork of Elysium mainnet, priced by the live signed feed. They cover a deposit of both tokens, a sell and a buy at the contract's own quote, a pro-rata withdraw, the owner's hard caps (fee 101 bp, skew 201 bp, max age 61 s all revert), an exit while paused, the 100 HYPE inventory cap and a stale price. Nothing is broadcast. `forge test` alone skips the file.
+- README: the hedging row now states both open items, the CoreWriter keeper lane and hedge P&L in the NAV. The live vault runs skew-only.
+- README and docs say "verified on Sourcify" for the deployed bytecode.
+
 ## v0.3.0
 
 - `PropiumRouter`: exact-input swaps against the vault's single pool. Pulls the input from the caller, settles with the PoolManager and pays the output in one call. Checks `minOut` and a deadline, and passes the signed price through as `hookData`. Only the PoolManager can call its unlock callback.

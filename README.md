@@ -17,12 +17,13 @@ out = mid × (1 ∓ (slippage(size) + feeBps + skew))
 | Part | Status |
 |---|---|
 | Vault + hook, caps, events | Written and tested (`forge test`, 26 tests incl. fuzz and a live-feed interop check) |
+| Mainnet fork tests | `make fork-test`: 8 tests against the deployed vault and router on a local fork of Elysium mainnet, priced by the live signed feed. Deposit, sell, buy, pro-rata withdraw, owner caps, exit while paused, inventory cap, stale price. Nothing is broadcast |
 | `PropiumRouter` | Written and tested: exact-input swaps against the vault pool with `minOut`, a deadline and the signed price in `hookData`. Deployed by the same script |
 | Deploy script | Run end to end on an Elysium mainnet fork with the real PoolManager, USDC and WHYPE: deploy, USDC deposit, WHYPE sell, `HedgeIntent`, keeper fill report |
 | Mainnet deployment | **Live** (2026-12-07, block 19371859): `PropiumVault` `0x21A1D8904b760c49812C6fB6bf7a8d3941f66888`, `PropiumRouter` `0x991FCdC6c27342F7946cE3a769dD87b132F99AF9`, both verified on Sourcify (deployed bytecode matches the source). Parameters: fee 10 bp, skew 20 bp, max age 60 s, max inventory and max net delta 100 HYPE, skew-only (no keeper). Unaudited |
 | App flow | dapp.propium.app/vault: deposit, swap and withdraw against the live vault (run end to end on an Elysium mainnet fork first) |
 | Signed price feed (v1) | Live: `https://dapp.propium.app/api/feed`, signer `0x8c11043AEec8b33855aD6cd4e789C5de9F8B5c93` |
-| Hedging | In progress: the contract emits `HedgeIntent` and accepts `reportHedgeFill` from the keeper. The keeper (`propium-feed keeper`) is written and tested on the same fork; it goes live with the deployment |
+| Hedging | In progress: the contract emits `HedgeIntent` and accepts `reportHedgeFill` from a keeper. Live hedging needs the Elysium CoreWriter keeper lane (ArbOS upgrade) and hedge P&L counted in the vault NAV. Until then the live vault runs skew-only, with no keeper |
 | HyperCore read precompile | In progress, same upgrade |
 | Audit | In progress. Unaudited: do not deposit what you cannot afford to lose |
 
@@ -50,6 +51,7 @@ In v1 `coreHeight` carries HyperCore's book time in ms.
 
 ```sh
 forge test
+make fork-test            # the deployed vault on a local Elysium mainnet fork, live signed feed (ARGS=-vv prints each result)
 # live feed interop (address is the test hook address):
 FEED_HOOKDATA=$(curl -s "https://dapp.propium.app/api/feed?vault=0x6ad546949f852fa1ea65c92c52dce5cf543ca888" | jq -r .hookData) forge test --mt test_liveFeed
 make plan    # simulate on Elysium
