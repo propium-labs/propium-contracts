@@ -2,6 +2,13 @@
 
 Versions follow semver. A tag `vX.Y.Z` publishes a GitHub release with the notes below and the vault ABI.
 
+## v0.5.0
+
+- Invariant tests (`test/PropiumVault.invariant.t.sol`): random sequences of sells, buys, USDC and HYPE deposits, withdrawals, pro-rata exits, `collect` and price moves. They check that the inventory and net delta caps hold, that `inventory` equals the swap flow, that HYPE is conserved, and that no action lowers the share price of the depositors who stay at an unchanged mid (1 unit of rounding allowed). 64 runs of 100 calls in `forge test` and in CI.
+- The invariants were checked against three broken copies of the vault (a swap that pays above mid, no caps, a pro-rata exit that pays 0.1% too much). Each one fails.
+- README names the HyperCore read precompile, `EL1Read`. Support for it is in progress.
+- No contract change: the deployed vault and router are the same.
+
 ## v0.4.0
 
 - Mainnet fork tests (`test/fork/LiveVault.t.sol`, `make fork-test`): 8 tests run the deployed `PropiumVault` and `PropiumRouter` on a local fork of Elysium mainnet, priced by the live signed feed. They cover a deposit of both tokens, a sell and a buy at the contract's own quote, a pro-rata withdraw, the owner's hard caps (fee 101 bp, skew 201 bp, max age 61 s all revert), an exit while paused, the 100 HYPE inventory cap and a stale price. Nothing is broadcast. `forge test` alone skips the file.

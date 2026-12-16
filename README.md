@@ -17,6 +17,7 @@ out = mid × (1 ∓ (slippage(size) + feeBps + skew))
 | Part | Status |
 |---|---|
 | Vault + hook, caps, events | Written and tested (`forge test`, 26 tests incl. fuzz and a live-feed interop check) |
+| Invariant tests | Written and passing: 4 properties checked after random sequences of swaps, deposits, exits and price moves (6,400 calls per run). See [Invariants](#invariants) |
 | Mainnet fork tests | `make fork-test`: 8 tests against the deployed vault and router on a local fork of Elysium mainnet, priced by the live signed feed. Deposit, sell, buy, pro-rata withdraw, owner caps, exit while paused, inventory cap, stale price. Nothing is broadcast |
 | `PropiumRouter` | Written and tested: exact-input swaps against the vault pool with `minOut`, a deadline and the signed price in `hookData`. Deployed by the same script |
 | Deploy script | Run end to end on an Elysium mainnet fork with the real PoolManager, USDC and WHYPE: deploy, USDC deposit, WHYPE sell, `HedgeIntent`, keeper fill report |
@@ -24,7 +25,7 @@ out = mid × (1 ∓ (slippage(size) + feeBps + skew))
 | App flow | dapp.propium.app/vault: deposit, swap and withdraw against the live vault (run end to end on an Elysium mainnet fork first) |
 | Signed price feed (v1) | Live: `https://dapp.propium.app/api/feed`, signer `0x8c11043AEec8b33855aD6cd4e789C5de9F8B5c93` |
 | Hedging | In progress: the contract emits `HedgeIntent` and accepts `reportHedgeFill` from a keeper. Live hedging needs the Elysium CoreWriter keeper lane (ArbOS upgrade) and hedge P&L counted in the vault NAV. Until then the live vault runs skew-only, with no keeper |
-| HyperCore read precompile | In progress, same upgrade |
+| HyperCore read precompile (`EL1Read`) | In progress, same upgrade. Until then the vault reads the signed price feed |
 | Audit | In progress. Unaudited: do not deposit what you cannot afford to lose |
 
 ## Limits enforced in the contract
@@ -34,6 +35,19 @@ out = mid × (1 ∓ (slippage(size) + feeBps + skew))
 - Hard caps on owner parameters: fee ≤ 100 bps, skew ≤ 200 bps, hedge price limit ≤ 300 bps.
 - `redeemProRata` returns a slice of both tokens and works while paused or stale.
 - Exact-output swaps are rejected (v1 prices exact input only).
+
+## Invariants
+
+`test/PropiumVault.invariant.t.sol` calls the vault and router in random order with random sizes, at the live fee, skew,
+max age and hedge limit. After every call it checks:
+
+- `|inventory|` and `|net delta|` never pass their caps.
+- `inventory` equals the HYPE that swaps moved, to the wei.
+- The vault's HYPE (tokens plus PoolManager claims) equals deposits + swap flow - exits, to the wei.
+- At an unchanged mid, no swap, deposit or exit lowers the share price of the depositors who stay, beyond 1 unit (0.000001 USDC) of rounding.
+
+They do not cover a mid that moves against the vault: inventory risk is real, and the share price can fall with HYPE.
+For a longer run: `FOUNDRY_INVARIANT_RUNS=512 forge test --match-path test/PropiumVault.invariant.t.sol`.
 
 ## Known issues
 
